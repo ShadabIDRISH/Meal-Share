@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Food Donation System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      background: white;
+      padding: 20px 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      text-align: center;
+      width: 350px;
+    }
+    input, button {
+      margin: 10px 0;
+      padding: 10px;
+      width: 90%;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    .success { color: green; font-weight: bold; }
+    .error { color: red; font-weight: bold; }
+    nav {
+      margin-bottom: 20px;
+    }
+    nav button {
+      background: #2196F3;
+    }
+    nav button:hover {
+      background: #0b7dda;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <button onclick="showPage('donor')">Donor</button>
+      <button onclick="showPage('receiver')">Receiver</button>
+      <button onclick="showPage('admin')">Admin</button>
+    </nav>
+
+    <!-- Donor Page -->
+    <div id="donorPage">
+      <h2>Donate Food</h2>
+      <input type="text" id="donorName" placeholder="Enter Donor Name" required>
+      <input type="text" id="foodItem" placeholder="Enter Food Item" required>
+      <button onclick="generateOTP()">Generate OTP</button>
+      <p id="otpResult"></p>
+    </div>
+
+    <!-- Receiver Page -->
+    <div id="receiverPage" style="display:none;">
+      <h2>Verify Donation</h2>
+      <input type="text" id="otpInput" placeholder="Enter OTP" required>
+      <button onclick="verifyOTP()">Verify</button>
+      <p id="verifyResult"></p>
+    </div>
+
+    <!-- Admin Page -->
+    <div id="adminPage" style="display:none;">
+      <h2>All Donations</h2>
+      <div id="donationsList"></div>
+    </div>
+  </div>
+
+  <script>
+    // Load donations
+    let donations = JSON.parse(localStorage.getItem("donations")) || [];
+
+    function showPage(page) {
+      document.getElementById("donorPage").style.display = "none";
+      document.getElementById("receiverPage").style.display = "none";
+      document.getElementById("adminPage").style.display = "none";
+      if (page === "donor") document.getElementById("donorPage").style.display = "block";
+      if (page === "receiver") document.getElementById("receiverPage").style.display = "block";
+      if (page === "admin") {
+        document.getElementById("adminPage").style.display = "block";
+        renderDonations();
+      }
+    }
+
+    // Generate OTP
+    function generateOTP() {
+      let donorName = document.getElementById("donorName").value.trim();
+      let foodItem = document.getElementById("foodItem").value.trim();
+
+      if (!donorName || !foodItem) {
+        alert("Please fill all fields");
+        return;
+      }
+
+      let otp = Math.floor(100000 + Math.random() * 900000);
+
+      let donation = { donorName, foodItem, otp, status: "Pending" };
+      donations.push(donation);
+      localStorage.setItem("donations", JSON.stringify(donations));
+
+      document.getElementById("otpResult").innerHTML =
+        `<span class="success">✅ OTP Generated: ${otp}</span><br>
+         Share this OTP with the receiver.`;
+
+      document.getElementById("donorName").value = "";
+      document.getElementById("foodItem").value = "";
+    }
+
+    // Verify OTP
+    function verifyOTP() {
+      let enteredOtp = document.getElementById("otpInput").value.trim();
+      let found = donations.find(d => d.otp == enteredOtp && d.status === "Pending");
+
+      if (found) {
+        found.status = "Verified";
+        localStorage.setItem("donations", JSON.stringify(donations));
+
+        document.getElementById("verifyResult").innerHTML =
+          `<span class="success">✅ Verified</span><br>
+           Donor: ${found.donorName}<br>
+           Food: ${found.foodItem}`;
+      } else {
+        document.getElementById("verifyResult").innerHTML =
+          `<span class="error">❌ Invalid or Already Used OTP</span>`;
+      }
+      document.getElementById("otpInput").value = "";
+    }
+
+    // Render donations for Admin
+    function renderDonations() {
+      let list = document.getElementById("donationsList");
+      list.innerHTML = "";
+      if (donations.length === 0) {
+        list.innerHTML = "<p>No donations yet.</p>";
+        return;
+      }
+      donations.forEach((d, index) => {
+        list.innerHTML += `
+          <div style="border:1px solid #ccc; margin:8px; padding:10px; border-radius:8px;">
+            <b>${index + 1}. Donor:</b> ${d.donorName}<br>
+            <b>Food:</b> ${d.foodItem}<br>
+            <b>OTP:</b> ${d.otp}<br>
+            <b>Status:</b> ${d.status}
+          </div>`;
+      });
+    }
+  </script>
+</body>
+</html>
